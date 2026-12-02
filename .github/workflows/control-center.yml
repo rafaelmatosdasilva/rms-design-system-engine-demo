@@ -17,6 +17,8 @@ name: control center
 # audit's results and every variant tried in a browser. The first one's sources.txt is marked quick, so a scheduled
 # run builds again if the second never lands.
 #
+# The demo adds two themes of its own to the system's (brands/: Blue and Orange), to this build's copy only.
+#
 # FIGMA_TOKEN (a repository secret, optional): with it each component's Figma image of every variant goes on the page.
 
 on:
@@ -96,6 +98,18 @@ jobs:
           for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
             git clone --depth 1 "https://github.com/$repo.git" "${repo#*/}"
           done
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: demo   # this repository: the demo's own themes
+      - name: Add the demo's themes to the design system
+        # Two themes besides the system's own (brands/: Blue and Orange), each a stylesheet of values on the system's own
+        # variables, read as brands (--brands-css) so the page's Theme switch, every preview, Identity and the Tokens
+        # page show them. They are added to this build's copy only: the design system's repository is never changed.
+        working-directory: rms-ds-figma-plugins
+        run: |
+          mkdir -p demo-brands && cp ../demo/brands/*.css demo-brands/
+          node -e "const f='ds-config.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f,'utf8'));c.brands={...(c.brands||{}),css:fs.readdirSync('demo-brands').filter((n)=>n.endsWith('.css')).sort().map((n)=>'demo-brands/'+n)};fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          node ../engine/audit.mjs --brands-css
       - id: pages
         uses: actions/configure-pages@v5
       - name: Build the page with the last audit's results
@@ -151,6 +165,18 @@ jobs:
           for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
             git clone --depth 1 "https://github.com/$repo.git" "${repo#*/}"
           done
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: demo   # this repository: the demo's own themes
+      - name: Add the demo's themes to the design system
+        # Two themes besides the system's own (brands/: Blue and Orange), each a stylesheet of values on the system's own
+        # variables, read as brands (--brands-css) so the page's Theme switch, every preview, Identity and the Tokens
+        # page show them. They are added to this build's copy only: the design system's repository is never changed.
+        working-directory: rms-ds-figma-plugins
+        run: |
+          mkdir -p demo-brands && cp ../demo/brands/*.css demo-brands/
+          node -e "const f='ds-config.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f,'utf8'));c.brands={...(c.brands||{}),css:fs.readdirSync('demo-brands').filter((n)=>n.endsWith('.css')).sort().map((n)=>'demo-brands/'+n)};fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          node ../engine/audit.mjs --brands-css
       # The audit measures each component where the control center draws it (its whole default markup, as Figma's
       # default variant), so the page is built first; without it the audit measures bare elements and reports
       # heights that are not the component's. It is built again below with the differences this audit wrote, so this
