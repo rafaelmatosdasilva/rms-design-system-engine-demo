@@ -1,0 +1,196 @@
+name: control center
+
+# Publishes the live control center of rms-design-system-engine on GitHub Pages: the engine run on an example design
+# system, the RMS DS, as it is in Figma and in its code (rafaelmatosdasilva/rms-ds-figma-plugins: its theme, shared UI,
+# Figma snapshots and contracts), with its products checked out beside it, as the engine expects (ds-config.json,
+# pluginDirs, products.json). Nothing here is the engine or the design system: this repository only builds and
+# publishes, so a fork or an install of the engine carries no example with it. The page must pass the engine's control
+# center check (only the page's own look, its own accessibility) or nothing is published.
+#
+# It republishes on its own: on every commit here, when started by hand (gh workflow run control-center.yml, as the
+# engine's maintainers do after each merge), and every ten minutes when the engine, the design system or a product has
+# a commit the published page was not built from. The page carries sources.txt (the commit of each one it was built
+# from), and the scheduled run compares it with the commits now, so ten minutes with no change build nothing.
+#
+# Each build publishes twice. First, about two minutes in, the page built from the new commits with the last audit's
+# results (kept beside the page in data/), so a change shows at once; then, about six minutes in, the page with this
+# audit's results and every variant tried in a browser. The first one's sources.txt is marked quick, so a scheduled
+# run builds again if the second never lands.
+#
+# FIGMA_TOKEN (a repository secret, optional): with it each component's Figma image of every variant goes on the page.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '3-59/10 * * * *'   # every ten minutes: builds only when the engine or a product changed since the page was built
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false   # a build in progress finishes; a newer run waits and builds from the newest commits
+
+jobs:
+  # The commit of each source the page is built from, and whether the published page was built from them all.
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+      engine: ${{ steps.compare.outputs.engine }}
+      ds: ${{ steps.compare.outputs.ds }}
+      sources: ${{ steps.compare.outputs.sources }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: rafaelmatosdasilva/rms-ds-figma-plugins
+          path: rms-ds-figma-plugins
+      - id: pages
+        uses: actions/configure-pages@v5
+      - id: compare
+        run: |
+          engine=$(git ls-remote https://github.com/rafaelmatosdasilva/rms-design-system-engine.git refs/heads/main | cut -f1)
+          ds=$(git ls-remote https://github.com/rafaelmatosdasilva/rms-ds-figma-plugins.git refs/heads/main | cut -f1)
+          {
+            echo "rafaelmatosdasilva/rms-ds-figma-plugins $ds"
+            echo "rafaelmatosdasilva/rms-design-system-engine $engine"
+            for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
+              echo "$repo $(git ls-remote "https://github.com/$repo.git" HEAD | cut -f1)"
+            done
+          } > sources.txt
+          published=$(curl -fsSL "${{ steps.pages.outputs.base_url }}/sources.txt" 2>/dev/null || true)
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$published" = "$(cat sources.txt)" ]; then build=false; fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "engine=$engine" >> "$GITHUB_OUTPUT"
+          echo "ds=$ds" >> "$GITHUB_OUTPUT"
+          echo "sources=$(base64 -w0 sources.txt)" >> "$GITHUB_OUTPUT"
+          echo "Built from now:"; cat sources.txt; echo "Build: $build"
+
+  # The page from the new commits, with the last audit's results, published first.
+  quick:
+    needs: changed
+    if: needs.changed.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: rafaelmatosdasilva/rms-ds-figma-plugins
+          ref: ${{ needs.changed.outputs.ds }}
+          path: rms-ds-figma-plugins
+          fetch-depth: 0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: rafaelmatosdasilva/rms-design-system-engine
+          ref: ${{ needs.changed.outputs.engine }}
+          path: engine
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Check out the products beside the design system
+        run: |
+          for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
+            git clone --depth 1 "https://github.com/$repo.git" "${repo#*/}"
+          done
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build the page with the last audit's results
+        working-directory: rms-ds-figma-plugins
+        env:
+          FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}   # the same Figma images as the full page, so none come and go
+        run: |
+          mkdir -p .design-system-engine-out ../site/data
+          for f in differences.json census.json a11y.json; do
+            curl -fsSL "${{ steps.pages.outputs.base_url }}/data/$f" -o ".design-system-engine-out/$f" 2>/dev/null && cp ".design-system-engine-out/$f" ../site/data/ || rm -f ".design-system-engine-out/$f"
+          done
+          node ../engine/audit.mjs --control-center --no-a11y-bake
+          node ../engine/audit.mjs --control-center-check apps/control-center/index.html
+          node ../engine/control-center-files.mjs apps/control-center/index.html ../site   # the page and the files it links beside it
+          { echo "quick"; echo "${{ needs.changed.outputs.sources }}" | base64 -d; } > ../site/sources.txt
+          cp docs/control-center-*-preview.png ../site/ 2>/dev/null || true   # the design system's preview pictures, when it has them
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: quick-pages
+          path: site
+
+  deploy-quick:
+    needs: quick
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+        with:
+          artifact_name: quick-pages
+
+  build:
+    needs: changed
+    if: needs.changed.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: rafaelmatosdasilva/rms-ds-figma-plugins
+          ref: ${{ needs.changed.outputs.ds }}
+          path: rms-ds-figma-plugins
+          fetch-depth: 0   # every commit and release tag: each component's changelog, its version and Figma's reads
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: rafaelmatosdasilva/rms-design-system-engine
+          ref: ${{ needs.changed.outputs.engine }}
+          path: engine
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Check out the products beside the design system
+        run: |
+          for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
+            git clone --depth 1 "https://github.com/$repo.git" "${repo#*/}"
+          done
+      # The audit measures each component where the control center draws it (its whole default markup, as Figma's
+      # default variant), so the page is built first; without it the audit measures bare elements and reports
+      # heights that are not the component's. It is built again below with the differences this audit wrote, so this
+      # first build leaves out the accessibility tried in a browser (--no-a11y-bake); the second one keeps it in the page.
+      - name: Build the control center the audit measures on
+        working-directory: rms-ds-figma-plugins
+        run: node ../engine/audit.mjs --control-center --no-a11y-bake
+      - name: Audit against Figma (writes the differences the page shows; a failing audit still publishes)
+        working-directory: rms-ds-figma-plugins
+        run: node ../engine/audit.mjs || true
+      - name: Build the control center, add the links, check the page against the system
+        working-directory: rms-ds-figma-plugins
+        # With the FIGMA_TOKEN secret set, each component's Figma image of every variant goes on the page (Figma beside
+        # the code); without it the page is built the same, with no Figma images. The build also opens the page in
+        # Chrome and tries every component's accessibility, every variant, and keeps the results in the page, so the
+        # published page shows them at once with nothing running while it is read.
+        env:
+          FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
+        run: |
+          node ../engine/audit.mjs --control-center
+          node ../engine/audit.mjs --control-center-check apps/control-center/index.html
+          node ../engine/control-center-files.mjs apps/control-center/index.html ../site   # the page and the files it links beside it
+          cp .design-system-engine-out/differences.md ../site/differences.md 2>/dev/null || true
+          mkdir -p ../site/data   # this audit's results, for the next build's first page
+          for f in differences.json census.json a11y.json; do cp ".design-system-engine-out/$f" ../site/data/ 2>/dev/null || true; done
+          echo "${{ needs.changed.outputs.sources }}" | base64 -d > ../site/sources.txt
+          cp docs/control-center-*-preview.png ../site/ 2>/dev/null || true   # the design system's preview pictures, when it has them
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: [build, deploy-quick]
+    # After the first page, never before it; and even when the first one failed.
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
