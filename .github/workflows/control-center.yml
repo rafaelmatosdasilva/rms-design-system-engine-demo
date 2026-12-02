@@ -220,3 +220,29 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # A full build that fails never sits unnoticed: the page then stays the quick one, with no accessibility results in it
+  # (2 December 2026: it failed for hours and nobody saw). It opens an issue, or adds the failed run to the one open, and
+  # the next full build that is published closes it.
+  report:
+    needs: [changed, build, deploy]
+    if: always() && needs.changed.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      FAILED: ${{ needs.build.result != 'success' || needs.deploy.result != 'success' }}
+    steps:
+      - name: Open, add to or close the issue for a failed full build
+        run: |
+          title="The full build of the control center failed"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$FAILED" = true ]; then
+            body="The full build did not publish ($RUN). The page stays the quick one: no accessibility results in it, so a visitor's browser tests every component. The failed step's last lines name the cause."
+            if [ -n "$open" ]; then gh issue comment "$open" --body "Failed again: $RUN"; else gh issue create --title "$title" --body "$body"; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Published by $RUN."
+          fi
