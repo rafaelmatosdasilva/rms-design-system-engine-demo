@@ -1,4 +1,4 @@
-/* Blue: cool neutrals, a blue accent, 8px corners and Schibsted Grotesk. Its values on the RMS DS's own tokens; the system's aliases follow, worked out again inside the theme. */
+/* Blue: a strong blue on everything the system marks as primary or chosen, cool neutrals, 8px corners and Georgia. Values on the RMS DS's own tokens, with the system's aliases worked out again inside the theme, so a value set here reaches every token that follows it. */
 :root {
   --neutral-100: #0a0b0f;
   --neutral-200: #292c3d;
@@ -11,7 +11,21 @@
   --neutral-900: #f0f1f5;
   --neutral-1000: #f9f9fb;
   --accent: #1c4ed8;
-  --font-family: "Schibsted Grotesk";
+  --buttonPrimary-background: #1c4ed8;
+  --node-border-selected: #1c4ed8;
+  --input-border-focus: #1c4ed8;
+  --node-icon-selected: #1c4ed8;
+  --node-label-selected: #1c4ed8;
+  --buttonList-iconPrimary: #1c4ed8;
+  --buttonList-text-selected: #1c4ed8;
+  --buttonTertiary-iconText-active: #1c4ed8;
+  --segmentedControl-label-selected: #1c4ed8;
+  --segmentedControl-icon-selected: #1c4ed8;
+  --node-background-selected: #eef2ff;
+  --buttonList-background-selected: #eef2ff;
+  --segmentedControl-background-selected: #eef2ff;
+  --buttonTertiary-background-active: #eef2ff;
+  --font-family: Georgia;
   --radii-button: 8px;
   --radii-input: 8px;
   --radii-card: 8px;
@@ -22,14 +36,10 @@
   --radii-swatch: var(--radii-input);
   --node-background-idle: var(--neutral-900);
   --node-background-hover: var(--neutral-900);
-  --node-background-selected: var(--neutral-1000);
   --node-border: var(--neutral-700);
   --node-border-hover: var(--neutral-700);
-  --node-border-selected: var(--neutral-100);
   --node-border-disabled: var(--neutral-700);
-  --node-label-selected: var(--neutral-200);
   --node-label-disabled: var(--neutral-400);
-  --node-icon-selected: var(--neutral-400);
   --node-icon-idle: var(--neutral-500);
   --node-icon-hover: var(--neutral-400);
   --node-icon-disabled: var(--neutral-600);
@@ -46,6 +56,9 @@
   --semantic-content-primary: var(--neutral-100);
   --semantic-content-secondary: var(--neutral-300);
   --text-muted: var(--neutral-400);
+  --red: #c8102e;
+  --green: #007a5e;
+  --yellow: #c99200;
   --semantic-positive: var(--green);
   --semantic-warning: var(--yellow);
   --semantic-negative: var(--red);
@@ -54,15 +67,10 @@
   --toast-icon-error: var(--neutral-1000);
   --buttonTertiary-background: var(--neutral-800);
   --buttonTertiary-iconText: var(--neutral-100);
-  --buttonTertiary-background-active: var(--neutral-1000);
-  --buttonTertiary-iconText-active: var(--neutral-200);
   --buttonList-background-hover: var(--neutral-1000);
-  --buttonList-background-selected: var(--neutral-1000);
-  --buttonList-iconPrimary: var(--neutral-500);
   --buttonList-iconSecondary: var(--neutral-300);
   --buttonList-text: var(--neutral-200);
   --buttonList-text-hover: var(--neutral-200);
-  --buttonList-text-selected: var(--neutral-200);
   --buttonSecondary-background: var(--neutral-1000);
   --buttonSecondary-border: var(--neutral-700);
   --buttonSecondary-background-hover: var(--neutral-1000);
@@ -71,12 +79,10 @@
   --buttonSecondary-icon: var(--buttonSecondary-text);
   --buttonQuaternary-iconText: var(--neutral-400);
   --buttonQuaternary-background-hover: var(--neutral-1000);
-  --buttonPrimary-background: var(--neutral-200);
   --buttonPrimary-iconText: var(--neutral-1000);
   --swatch-border-filled-primary: var(--buttonSecondary-border);
   --swatch-border-empty-primary: var(--neutral-700);
   --input-border: var(--neutral-500);
-  --input-border-focus: var(--neutral-100);
   --input-border-hover: var(--neutral-400);
   --input-value-empty: var(--neutral-400);
   --input-value-disabled: var(--neutral-400);
@@ -111,10 +117,7 @@
   --segmentedControl-border: var(--neutral-700);
   --segmentedControl-border-selected: var(--node-border-selected);
   --segmentedControl-label: var(--neutral-400);
-  --segmentedControl-label-selected: var(--neutral-200);
   --segmentedControl-icon: var(--neutral-500);
-  --segmentedControl-icon-selected: var(--neutral-200);
-  --segmentedControl-background-selected: var(--neutral-1000);
   --dividerSection-title: var(--neutral-400);
   --dividerSection-number: var(--neutral-400);
   --dividerSection-divider: var(--neutral-400);
@@ -176,6 +179,9 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
+    --red: #ff6b7a;
+    --green: #1ed6a0;
+    --yellow: #f5c542;
     --neutral-100: #eeeff1;
     --neutral-200: #d5d7dc;
     --neutral-300: #aaaeba;
@@ -187,21 +193,39 @@
     --neutral-900: #101217;
     --neutral-1000: #0e0f11;
     --accent: #5e85f7;
+    --buttonPrimary-background: #5e85f7;
+    --node-border-selected: #5e85f7;
+    --input-border-focus: #5e85f7;
+    --node-icon-selected: #5e85f7;
+    --node-label-selected: #5e85f7;
+    --buttonList-iconPrimary: #5e85f7;
+    --buttonList-text-selected: #5e85f7;
+    --buttonTertiary-iconText-active: #5e85f7;
+    --segmentedControl-label-selected: #5e85f7;
+    --segmentedControl-icon-selected: #5e85f7;
+    --node-background-selected: #0c1024;
+    --buttonList-background-selected: #0c1024;
+    --segmentedControl-background-selected: #0c1024;
+    --buttonTertiary-background-active: #0c1024;
+    --font-family: Georgia;
+    --radii-button: 8px;
+    --radii-input: 8px;
+    --radii-card: 8px;
+    --radii-toast: 8px;
+    --radii-tooltip: 4px;
+    --radii-checkbox: 2px;
     --bg-secondary: var(--neutral-900);
     --input-background-filled: var(--neutral-800);
     --dividerLine-border: var(--neutral-700);
     --text-muted: var(--neutral-300);
     --buttonTertiary-background: var(--neutral-900);
     --buttonTertiary-iconText: var(--neutral-200);
-    --buttonTertiary-background-active: N1000 both modes — var(--neutral-1000) in :root resolves correctly via primitive */
-        --buttonTertiary-iconText-active: var(--neutral-100);
     --buttonQuaternary-iconText: var(--neutral-300);
     --buttonSecondary-background: var(--neutral-800);
     --buttonSecondary-border: var(--neutral-600);
     --buttonSecondary-background-hover: var(--neutral-700);
     --buttonSecondary-border-hover: var(--neutral-500);
     --buttonSecondary-text: var(--neutral-200);
-    --buttonPrimary-background: var(--neutral-100);
     --swatch-border-filled-primary: var(--buttonSecondary-border);
     --swatch-border-empty-primary: var(--buttonSecondary-border);
     --input-border: var(--neutral-400);
@@ -214,14 +238,9 @@
     --input-value-disabled: var(--neutral-100);
     --node-background-idle: var(--neutral-800);
     --node-background-hover: var(--neutral-800);
-    --node-background-selected: var(--neutral-700);
     --node-border-hover: var(--neutral-600);
-    --node-label-selected: var(--neutral-100);
     --node-border-disabled: var(--neutral-600);
-    --segmentedControl-label-selected: var(--neutral-100);
     --segmentedControl-icon: var(--neutral-300);
-    --segmentedControl-icon-selected: var(--neutral-100);
-    --segmentedControl-background-selected: var(--neutral-700);
     --dividerSection-title: var(--neutral-200);
     --dividerSection-number: var(--neutral-300);
     --dividerSection-divider: var(--neutral-300);
@@ -250,20 +269,16 @@
     --tooltipButton-icon: var(--neutral-300);
     --node-border-idle: var(--neutral-700);
     --node-border: var(--neutral-600);
-    --node-icon-selected: var(--neutral-300);
     --node-icon-idle: var(--neutral-400);
     --node-icon-hover: var(--neutral-300);
     --buttonList-background-hover: var(--neutral-800);
-    --buttonList-background-selected: var(--neutral-700);
-    --buttonList-iconPrimary: var(--neutral-400);
     --buttonList-iconSecondary: var(--neutral-200);
     --buttonList-text: var(--neutral-300);
     --buttonList-text-hover: var(--neutral-100);
-    --buttonList-text-selected: var(--neutral-100);
     --segmentedControl-background: var(--neutral-800);
     --segmentedControl-border: var(--neutral-600);
     --segmentedControl-label: var(--neutral-300);
     --semantic-surface-elevationLow: var(--neutral-1000);
     --checkbox-description: var(--neutral-300);
-}
+  }
 }
