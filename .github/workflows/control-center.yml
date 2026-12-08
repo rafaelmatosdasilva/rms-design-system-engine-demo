@@ -17,7 +17,7 @@ name: control center
 # audit's results and every variant tried in a browser. The first one's sources.txt is marked quick, so a scheduled
 # run builds again if the second never lands.
 #
-# The demo adds two themes of its own to the system's (brands/: Blue and Orange), to this build's copy only.
+# The demo adds two themes of its own to the system's (brands/: Classic and Retro), to this build's copy only.
 #
 # FIGMA_TOKEN (a repository secret, optional): with it each component's Figma image of every variant goes on the page.
 
@@ -102,7 +102,7 @@ jobs:
         with:
           path: demo   # this repository: the demo's own themes
       - name: Add the demo's themes to the design system
-        # Two themes besides the system's own (brands/: Blue and Orange), each a stylesheet of values on the system's own
+        # Two themes besides the system's own (brands/: Classic and Retro), each a stylesheet of values on the system's own
         # variables, read as brands (--brands-css) so the page's Theme switch, every preview, Identity and the Tokens
         # page show them. They are added to this build's copy only: the design system's repository is never changed.
         working-directory: rms-ds-figma-plugins
@@ -169,7 +169,7 @@ jobs:
         with:
           path: demo   # this repository: the demo's own themes
       - name: Add the demo's themes to the design system
-        # Two themes besides the system's own (brands/: Blue and Orange), each a stylesheet of values on the system's own
+        # Two themes besides the system's own (brands/: Classic and Retro), each a stylesheet of values on the system's own
         # variables, read as brands (--brands-css) so the page's Theme switch, every preview, Identity and the Tokens
         # page show them. They are added to this build's copy only: the design system's repository is never changed.
         working-directory: rms-ds-figma-plugins
