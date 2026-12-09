@@ -8,4 +8,6 @@ This repository holds no engine and no design system. Its one workflow, [control
 
 **Themes.** Besides the system's own, the page's Theme switch (Standard, the system's own) has Classic and Retro ([brands/](brands)): each a stylesheet of values on the system's own variables (its neutrals, accent, corners, type), read by the engine as brands (`--brands-css`). They change every preview, Identity and the Tokens page, never the page around them, and are added to the build's copy only. It runs on every commit here, when started by hand after an engine change, and every ten minutes when the engine, the design system or a product has a commit the published page was not built from.
 
+**The engine's README pictures.** [readme-pictures.yml](.github/workflows/readme-pictures.yml) takes the pictures the engine's README opens on ([readme/](readme), what to take in [shots.json](readme/shots.json)) from each full page this repository publishes, and proposes them only when their pixels changed, in a pull request it merges itself.
+
 Keeping the example apart keeps the engine general: a fork or an install of the engine carries no example design system with it.
