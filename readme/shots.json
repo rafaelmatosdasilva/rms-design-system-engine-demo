@@ -1,5 +1,5 @@
 [
-  { "file": "control-center.png", "hash": "#status" },
-  { "file": "control-center-identity.png", "search": "?brand=retro", "hash": "#identity" },
-  { "file": "control-center-tokens.png", "hash": "#tokens?view=map&token=semantic/positive&modifier=all", "lit": "t:badge/label/positive/color", "center": "t:semantic/positive" }
+  {"file": "control-center.png", "hash": "#status"},
+  {"file": "control-center-identity.png", "search": "?brand=retro", "hash": "#identity", "menu": "folded"},
+  {"file": "control-center-tokens.png", "hash": "#tokens?view=map&token=semantic/positive&modifier=all", "lit": "t:badge/label/positive/color", "center": "t:semantic/positive", "menu": "folded"}
 ]
