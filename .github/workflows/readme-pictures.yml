@@ -1,0 +1,124 @@
+name: README pictures
+
+# The engine's README opens on pictures of this control center (readme/*.png, the list of what to take in
+# readme/shots.json): Status, and under it Identity in the Retro theme and the tokens' map from semantic/positive with
+# badge/label/positive/color lit through to the badge. After every control center run that published a full page, this
+# opens that very page (the run's own Pages artifact) and takes the pictures again with the engine's lib/readme-shot.mjs:
+# a 1920 x 1080 window drawn 2000 x 1125, dark, the rail's icons alone, the clock stopped and every animation off, so
+# the same page is the same picture. Only pictures whose pixels changed are proposed, in a pull request from the
+# readme-pictures/update branch that this workflow merges at once (this repository has no checks for it to wait on);
+# the same page proposes nothing. Started by hand, it takes the newest published page.
+#
+# Two jobs, so nothing that reads the page runs where anything can be written: "shoot" has a read-only token,
+# "propose" runs none of the page's or the engine's code.
+
+on:
+  workflow_run:
+    workflows: [control center]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-pictures
+  cancel-in-progress: false
+
+jobs:
+  shoot:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      changed: ${{ steps.shot.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: demo
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rafaelmatosdasilva/rms-design-system-engine
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: The full page the run published
+        id: page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ ! -f engine/lib/readme-shot.mjs ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "The engine has no lib/readme-shot.mjs on main yet: nothing to take." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # The full page's artifact is github-pages (the quick one is quick-pages); a run that built nothing has none.
+          if [ -z "$RUN" ]; then
+            RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=github-pages&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
+          fi
+          mkdir -p site
+          if [ -z "$RUN" ] || ! gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name github-pages --dir site 2>/dev/null; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No full page published by this run: nothing to take." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tar -xf site/artifact.tar -C site && rm site/artifact.tar
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "The page published by run $RUN."
+      - name: Fetch the engine's pinned Playwright
+        if: steps.page.outputs.found == 'true'
+        working-directory: engine
+        run: node lib/playwright.mjs --fetch
+      - name: Take the pictures, each kept only when its pixels changed
+        id: shot
+        if: steps.page.outputs.found == 'true'
+        run: |
+          r=$(node engine/lib/readme-shot.mjs --page site/index.html --out demo/readme --shots demo/readme/shots.json)
+          echo "changed=$([ "$r" = changed ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ "$r" = changed ]; then echo "The control center looks different: a pull request brings the new pictures." >> "$GITHUB_STEP_SUMMARY"
+          else echo "The control center looks the same as the README's pictures: nothing to propose." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.shot.outputs.changed == 'true'
+        with:
+          name: readme-pictures
+          path: demo/readme/*.png
+          retention-days: 7
+
+  propose:
+    needs: shoot
+    if: needs.shoot.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: readme-pictures
+          path: readme
+      - name: The new pictures, in a pull request merged at once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=readme-pictures/update
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add readme/*.png
+          git diff --cached --quiet && { echo "the pictures are already the ones on main"; exit 0; }
+          git commit -m "The README pictures, taken again from the page as it is now"
+          # Replaced, never pushed onto: an earlier run's branch holds older pictures only.
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" ]; then
+            echo "The control center looks different, so the engine README's pictures of it are taken again ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Only the pictures change." > pr-body.md
+            gh pr create --head "$branch" --base main --title "The README pictures, taken again" --body-file pr-body.md
+          fi
+          gh pr merge "$branch" --squash --delete-branch
+          echo "Merged: the README shows the new pictures." >> "$GITHUB_STEP_SUMMARY"
