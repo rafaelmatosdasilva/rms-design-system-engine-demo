@@ -53,6 +53,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
         run: |
+          if [ ! -f engine/lib/readme-shot.mjs ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "The engine has no lib/readme-shot.mjs on main yet: nothing to take." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # The full page's artifact is github-pages (the quick one is quick-pages); a run that built nothing has none.
           if [ -z "$RUN" ]; then
             RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=github-pages&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
