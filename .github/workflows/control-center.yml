@@ -93,10 +93,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - name: Check out the products beside the design system
+      - name: Check out the products beside the design system, each with its web app built
+        # A product's web app (web/index.html) is built output, kept out of its repository: built here, so the page can
+        # open it and picture the screen the product names for its picture (package.json rmsWeb.picture). A product
+        # whose web app does not build stops the build, rather than show a picture that is not its own screen.
         run: |
+          corepack enable
           for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
-            git clone --depth 1 "https://github.com/$repo.git" "${repo#*/}"
+            dir="${repo#*/}"
+            git clone --depth 1 "https://github.com/$repo.git" "$dir"
+            if node -e 'process.exit(require(process.argv[1]).scripts?.["build:web"] ? 0 : 1)' "$PWD/$dir/package.json"; then
+              (cd "$dir" && pnpm install --frozen-lockfile && pnpm run build:web) || { echo "::error::$repo: its web app did not build, so the Products page would show the picture it keeps instead of its own screen"; exit 1; }
+            fi
           done
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -160,10 +168,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - name: Check out the products beside the design system
+      - name: Check out the products beside the design system, each with its web app built
+        # A product's web app (web/index.html) is built output, kept out of its repository: built here, so the page can
+        # open it and picture the screen the product names for its picture (package.json rmsWeb.picture). A product
+        # whose web app does not build stops the build, rather than show a picture that is not its own screen.
         run: |
+          corepack enable
           for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
-            git clone --depth 1 "https://github.com/$repo.git" "${repo#*/}"
+            dir="${repo#*/}"
+            git clone --depth 1 "https://github.com/$repo.git" "$dir"
+            if node -e 'process.exit(require(process.argv[1]).scripts?.["build:web"] ? 0 : 1)' "$PWD/$dir/package.json"; then
+              (cd "$dir" && pnpm install --frozen-lockfile && pnpm run build:web) || { echo "::error::$repo: its web app did not build, so the Products page would show the picture it keeps instead of its own screen"; exit 1; }
+            fi
           done
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
