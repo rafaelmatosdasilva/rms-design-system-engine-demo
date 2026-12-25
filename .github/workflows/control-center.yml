@@ -126,10 +126,11 @@ jobs:
           FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}   # the same Figma images as the full page, so none come and go
         run: |
           mkdir -p .design-system-engine-out ../site/data
-          for f in differences.json census.json a11y.json; do
+          for f in differences.json census.json a11y.json pages-read.json; do
             curl -fsSL "${{ steps.pages.outputs.base_url }}/data/$f" -o ".design-system-engine-out/$f" 2>/dev/null && cp ".design-system-engine-out/$f" ../site/data/ || rm -f ".design-system-engine-out/$f"
           done
           node ../engine/audit.mjs --control-center --no-a11y-bake
+          cp .design-system-engine-out/pages-read.json ../site/data/ 2>/dev/null || true
           node ../engine/audit.mjs --control-center-check apps/control-center/index.html
           node ../engine/control-center-files.mjs apps/control-center/index.html ../site   # the page and the files it links beside it
           { echo "quick"; echo "${{ needs.changed.outputs.sources }}" | base64 -d; } > ../site/sources.txt
@@ -197,9 +198,16 @@ jobs:
       # default variant), so the page is built first; without it the audit measures bare elements and reports
       # heights that are not the component's. It is built again below with the differences this audit wrote, so this
       # first build leaves out the accessibility tried in a browser (--no-a11y-bake); the second one keeps it in the page.
+      # The build draws and reads the page's own pages in every theme for ten minutes at most, those read longest ago
+      # first: when each was last read comes from the published page, so what one build leaves the next one starts with.
+      - id: published
+        uses: actions/configure-pages@v5
       - name: Build the control center the audit measures on
         working-directory: rms-ds-figma-plugins
-        run: node ../engine/audit.mjs --control-center --no-a11y-bake
+        run: |
+          mkdir -p .design-system-engine-out
+          curl -fsSL "${{ steps.published.outputs.base_url }}/data/pages-read.json" -o .design-system-engine-out/pages-read.json 2>/dev/null || rm -f .design-system-engine-out/pages-read.json
+          node ../engine/audit.mjs --control-center --no-a11y-bake
       - name: Audit against Figma (writes the differences the page shows; a failing audit still publishes)
         working-directory: rms-ds-figma-plugins
         run: node ../engine/audit.mjs || true
@@ -217,7 +225,7 @@ jobs:
           node ../engine/control-center-files.mjs apps/control-center/index.html ../site   # the page and the files it links beside it
           cp .design-system-engine-out/differences.md ../site/differences.md 2>/dev/null || true
           mkdir -p ../site/data   # this audit's results, for the next build's first page
-          for f in differences.json census.json a11y.json; do cp ".design-system-engine-out/$f" ../site/data/ 2>/dev/null || true; done
+          for f in differences.json census.json a11y.json pages-read.json; do cp ".design-system-engine-out/$f" ../site/data/ 2>/dev/null || true; done
           echo "${{ needs.changed.outputs.sources }}" | base64 -d > ../site/sources.txt
           cp docs/control-center-*-preview.png ../site/ 2>/dev/null || true   # the design system's preview pictures, when it has them
       - uses: actions/configure-pages@v5
