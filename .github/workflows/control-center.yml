@@ -101,7 +101,7 @@ jobs:
           corepack enable
           for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
             dir="${repo#*/}"
-            git clone --depth 1 "https://github.com/$repo.git" "$dir"
+            git clone "https://github.com/$repo.git" "$dir"   # with its history: the Usage page counts each day from it
             if node -e 'process.exit(require(process.argv[1]).scripts?.["build:web"] ? 0 : 1)' "$PWD/$dir/package.json"; then
               (cd "$dir" && pnpm install --frozen-lockfile && pnpm run build:web) || { echo "::error::$repo: its web app did not build, so the Products page would show the picture it keeps instead of its own screen"; exit 1; }
             fi
@@ -177,7 +177,7 @@ jobs:
           corepack enable
           for repo in $(node -p 'require("./rms-ds-figma-plugins/products.json").products.map((p) => p.repo).join(" ")'); do
             dir="${repo#*/}"
-            git clone --depth 1 "https://github.com/$repo.git" "$dir"
+            git clone "https://github.com/$repo.git" "$dir"   # with its history: the Usage page counts each day from it
             if node -e 'process.exit(require(process.argv[1]).scripts?.["build:web"] ? 0 : 1)' "$PWD/$dir/package.json"; then
               (cd "$dir" && pnpm install --frozen-lockfile && pnpm run build:web) || { echo "::error::$repo: its web app did not build, so the Products page would show the picture it keeps instead of its own screen"; exit 1; }
             fi
